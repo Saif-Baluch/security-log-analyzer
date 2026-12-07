@@ -52,9 +52,6 @@ Result: 6 tests, 0 failed.
 - Rows are not checked. Bad rows are read as they are
 - No rules and no alerts yet
 
-## Next part
-
-Part 2 checks every row and reports the bad ones with a reason.
 
 ## Data and privacy
 
