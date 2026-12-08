@@ -1,8 +1,11 @@
 import os
 import sys
 import tempfile
+import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "src"))
+sys.path.insert(0, HERE)
 
 from csv_reader import FIELDS, read_raw_rows
 from validation import validate_rows
@@ -17,54 +20,55 @@ def write_temp_csv(directory, text):
     return path
 
 
-def test_part2_empty_file():
-    with tempfile.TemporaryDirectory() as directory:
-        assert read_raw_rows(write_temp_csv(directory, "")) == []
+class TestValidation(unittest.TestCase):
+    def test_part2_empty_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            self.assertEqual(read_raw_rows(write_temp_csv(directory, "")), [])
 
+    def test_part2_missing_file(self):
+        with self.assertRaises(FileNotFoundError):
+            read_raw_rows("does_not_exist.csv")
 
-def test_part2_missing_file():
-    try:
-        read_raw_rows("does_not_exist.csv")
-    except FileNotFoundError:
-        return
-    raise AssertionError("expected FileNotFoundError")
+    def test_part2_wrong_header(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = write_temp_csv(directory, "a,b,c\n1,2,3\n")
+            with self.assertRaises(ValueError):
+                read_raw_rows(path)
 
+    def test_part2_row_count(self):
+        text = ",".join(FIELDS) + "\n" + ",".join(GOOD_ROW) + "\n" + ",".join(GOOD_ROW) + "\n"
+        with tempfile.TemporaryDirectory() as directory:
+            self.assertEqual(len(read_raw_rows(write_temp_csv(directory, text))), 2)
 
-def test_part2_wrong_header():
-    with tempfile.TemporaryDirectory() as directory:
-        path = write_temp_csv(directory, "a,b,c\n1,2,3\n")
-        try:
-            read_raw_rows(path)
-        except ValueError:
-            return
-    raise AssertionError("expected ValueError")
+    def test_part2_bad_rows_rejected_with_reasons(self):
+        rows = [
+            (2, list(GOOD_ROW)),
+            (3, ["bad", "auth", "login_failed", "x", "1.1.1.1", "m"]),
+            (4, [GOOD_ROW[0], "auth", "login_failed", "", "1.1.1.1", "m"]),
+            (5, []),
+            (6, ["a", "b"]),
+            (7, [GOOD_ROW[0], "auth", "teleport", "x", "1.1.1.1", "m"]),
+            (8, ["", "auth", "login_failed", "x", "1.1.1.1", "m"]),
+            (9, GOOD_ROW + ["extra"]),
+        ]
+        accepted, rejected = validate_rows(rows)
+        reasons = dict(rejected)
+        self.assertEqual(len(accepted), 1)
+        self.assertEqual(len(rejected), 7)
+        self.assertIn("timestamp", reasons[3])
+        self.assertIn("username", reasons[4])
+        self.assertIn("empty", reasons[5])
+        self.assertIn("columns", reasons[6])
+        self.assertIn("event_type", reasons[7])
+        self.assertIn("timestamp", reasons[8])
+        self.assertIn("columns", reasons[9])
 
-
-def test_part2_row_count():
-    text = ",".join(FIELDS) + "\n" + ",".join(GOOD_ROW) + "\n" + ",".join(GOOD_ROW) + "\n"
-    with tempfile.TemporaryDirectory() as directory:
-        assert len(read_raw_rows(write_temp_csv(directory, text))) == 2
-
-
-def test_part2_bad_rows_rejected_with_reasons():
-    rows = [
-        (2, list(GOOD_ROW)),
-        (3, ["bad", "auth", "login_failed", "x", "1.1.1.1", "m"]),
-        (4, [GOOD_ROW[0], "auth", "login_failed", "", "1.1.1.1", "m"]),
-        (5, []),
-        (6, ["a", "b"]),
-        (7, [GOOD_ROW[0], "auth", "teleport", "x", "1.1.1.1", "m"]),
-        (8, ["", "auth", "login_failed", "x", "1.1.1.1", "m"]),
-        (9, GOOD_ROW + ["extra"]),
-    ]
-    accepted, rejected = validate_rows(rows)
-    reasons = dict(rejected)
-    assert len(accepted) == 1
-    assert len(rejected) == 7
-    assert "timestamp" in reasons[3]
-    assert "username" in reasons[4]
-    assert "empty" in reasons[5]
-    assert "columns" in reasons[6]
-    assert "event_type" in reasons[7]
-    assert "timestamp" in reasons[8]
-    assert "columns" in reasons[9]
+    def test_part2_unreadable_record_is_rejected_not_crash(self):
+        huge = ["2026-11-20 09:00:01", "auth", "login_success", "ali", "1.1.1.1", "A" * 200000]
+        text = ",".join(FIELDS) + "\n" + ",".join(huge) + "\n" + ",".join(GOOD_ROW) + "\n"
+        with tempfile.TemporaryDirectory() as directory:
+            rows = read_raw_rows(write_temp_csv(directory, text))
+        accepted, rejected = validate_rows(rows)
+        self.assertEqual(len(accepted), 1)
+        self.assertEqual(len(rejected), 1)
+        self.assertIn("unreadable", rejected[0][1])
