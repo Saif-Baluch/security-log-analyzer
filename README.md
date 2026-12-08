@@ -24,7 +24,7 @@ Open a terminal inside this folder (the one that contains `src` and `data`), the
 
     python3 main.py
 
-Or on your own file:
+Or in your own file:
 
     python3 main.py path/to/logs.csv
 
@@ -63,8 +63,6 @@ Result: 11 tests, 0 failed.
 
 - Accepted rows are not yet converted to one common format
 - No rules and no alerts yet
-
-
 
 ## Data and privacy
 
