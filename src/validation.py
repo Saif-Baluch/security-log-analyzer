@@ -43,6 +43,9 @@ def validate_rows(rows):
     accepted = []
     rejected = []
     for line_no, row in rows:
+        if row is None:
+            rejected.append((line_no, "unreadable record (not valid CSV)"))
+            continue
         if not row or all(not cell.strip() for cell in row):
             rejected.append((line_no, "empty line"))
             continue
