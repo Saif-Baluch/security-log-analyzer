@@ -1,9 +1,6 @@
 # Security Log Analyzer and Automated Alert System
 
 A Python tool that reads security log CSV files, checks them, applies rules and raises alerts.
-The project is built in 12 parts. Each part is merged into this one project, with one `main.py` and one README.
-
-**Current state: Parts 1 and 2 of 12 merged.**
 
 ## Requirements
 
