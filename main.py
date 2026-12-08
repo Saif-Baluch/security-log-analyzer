@@ -12,7 +12,8 @@ DEFAULT_INPUT = os.path.join(BASE_DIR, "data", "sample_logs.csv")
 sys.path.insert(0, os.path.join(BASE_DIR, "src"))
 sys.path.insert(0, BASE_DIR)
 
-from csv_reader import read_rows  # Part 1
+from csv_reader import read_raw_rows  # Part 1 (reader)
+from validation import validate_rows  # Part 2 (validation)
 
 
 def run_tests():
@@ -46,15 +47,20 @@ def main():
     if args.test:
         sys.exit(1 if run_tests() else 0)
 
-    # Part 1: read the CSV
     try:
-        rows = read_rows(args.input)
+        # Part 1: read the CSV
+        rows = read_raw_rows(args.input)
+        # Part 2: validate every row
+        accepted, rejected = validate_rows(rows)
     except (FileNotFoundError, ValueError) as error:
         print("Error: " + str(error))
         sys.exit(1)
+
     print("Total rows read: %d" % len(rows))
-    for number, row in enumerate(rows[:3], start=1):
-        print("Row %d: %s" % (number, row))
+    print("Accepted: %d" % len(accepted))
+    print("Rejected: %d" % len(rejected))
+    for line_no, reason in rejected:
+        print("Line %d: %s" % (line_no, reason))
 
 
 if __name__ == "__main__":

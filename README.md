@@ -3,7 +3,7 @@
 A Python tool that reads security log CSV files, checks them, applies rules and raises alerts.
 The project is built in 12 parts. Each part is merged into this one project, with one `main.py` and one README.
 
-**Current state: Part 1 of 12 merged.**
+**Current state: Parts 1 and 2 of 12 merged.**
 
 ## Requirements
 
@@ -13,8 +13,10 @@ Python 3 on Linux, macOS or Windows. No packages to install.
 
 - `main.py` : the one entry point of the whole project (in the project root)
 - `src/csv_reader.py` : Part 1, CSV reader
+- `src/validation.py` : Part 2, row validation
 - `data/sample_logs.csv` : synthetic sample log file (contains a few deliberately bad rows)
 - `tests/test_csv_reader.py` : tests for Part 1
+- `tests/test_validation.py` : tests for Part 2
 
 ## How to run
 
@@ -29,15 +31,19 @@ Or on your own file:
 Output:
 
     Total rows read: 130
-    Row 1: {'timestamp': '2026-11-20 09:00:01', 'source': 'auth', 'event_type': 'login_success', 'username': 'ali', 'source_ip': '192.168.1.10', 'message': 'Login ok'}
-    Row 2: {'timestamp': '2026-11-20 09:02:10', 'source': 'auth', 'event_type': 'login_failed', 'username': 'usman', 'source_ip': '192.168.1.30', 'message': 'Bad password'}
-    Row 3: {'timestamp': '2026-11-20 09:03:45', 'source': 'auth', 'event_type': 'login_success', 'username': 'usman', 'source_ip': '192.168.1.30', 'message': 'Login ok'}
+    Accepted: 125
+    Rejected: 5
+    Line 6: missing username
+    Line 9: invalid timestamp '20-11-2026 09:31:00'
+    Line 16: wrong number of columns (4)
+    Line 17: empty line
+    Line 27: unknown event_type 'teleport'
 
 ## Tests
 
     python3 main.py --test
 
-Result: 6 tests, 0 failed.
+Result: 11 tests, 0 failed.
 
 ## Parts
 
@@ -47,14 +53,18 @@ Result: 6 tests, 0 failed.
 - Clear error messages for a missing file or a wrong header
 - Empty files and short rows do not crash the program
 
+### Part 2: Validation (done)
+
+- Checks required fields, timestamp format, known event types and column count
+- Rejected rows are listed with line number and reason, never silently dropped
+- Accepted and rejected counters
+
 ## Limitations right now
 
-- Rows are not checked. Bad rows are read as they are
+- Accepted rows are not yet converted to one common format
 - No rules and no alerts yet
 
-## Next part
 
-Part 2 checks every row and reports the bad ones with a reason.
 
 ## Data and privacy
 
