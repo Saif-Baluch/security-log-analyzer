@@ -22,7 +22,7 @@ Open a terminal inside this folder (the one that contains `src` and `data`), the
 
     python3 main.py
 
-Or on your own file:
+Or in your own file:
 
     python3 main.py path/to/logs.csv
 
