@@ -13,7 +13,9 @@ DEFAULT_INPUT = os.path.join(DATA_DIR, "sample_logs.csv")
 
 sys.path.insert(0, os.path.join(BASE_DIR, "src"))
 
+from config import DEFAULT_CONFIG  # Part 4 (settings)
 from normalization import load_events  # Part 3 (uses Part 1 reader and Part 2 validation)
+from rules import run_rules  # Parts 4 and 5 (detection rules)
 from validation import TIME_FORMAT
 
 
@@ -57,6 +59,13 @@ def main():
                 first["line"],
             )
         )
+
+    # Detection rules
+    hits = run_rules(events, DEFAULT_CONFIG)
+    for hit in hits:
+        print("ALERT %s: %s" % (hit["rule"], hit["message"]))
+    if not hits:
+        print("No alerts")
 
 
 if __name__ == "__main__":
